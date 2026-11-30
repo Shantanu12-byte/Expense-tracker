@@ -386,20 +386,20 @@ export default function AnalyticsPage() {
         {/* Monthly Pace History */}
         <section className="section-gap">
           <h2 className="label-caps" style={{ marginBottom: '16px' }}>Monthly Pace History</h2>
-          <div style={{ height: '220px', background: 'var(--bg-surface)', padding: '20px', borderRadius: '16px', boxShadow: 'var(--shadow)' }}>
+          <div style={{ height: '220px', background: 'var(--bg-surface)', border: '1px solid var(--border)', padding: '20px', borderRadius: '16px', boxShadow: 'var(--shadow)' }}>
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={paceHistory} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
                 <XAxis dataKey="month" axisLine={false} tickLine={false} tick={{ fontSize: 10, fill: 'var(--text-muted)' }} />
                 <YAxis axisLine={false} tickLine={false} tick={{ fontSize: 10, fill: 'var(--text-muted)' }} />
                 <Tooltip 
-                  cursor={{ fill: 'rgba(0,0,0,0.02)' }}
+                  cursor={{ fill: 'var(--chart-cursor)' }}
                   content={({ active, payload, label }) => {
                     if (!active || !payload?.length) return null
                     const data = payload[0].payload
                     return (
-                      <div style={{ background: 'white', padding: '10px', borderRadius: '8px', boxShadow: '0 4px 12px rgba(0,0,0,0.1)', border: '1px solid var(--border)' }}>
+                      <div style={{ background: 'var(--bg-elevated)', padding: '10px', borderRadius: '10px', boxShadow: 'var(--shadow)', border: '1px solid var(--border)' }}>
                         <p style={{ fontSize: '10px', color: 'var(--text-muted)', marginBottom: '4px' }}>{label}</p>
-                        <p style={{ fontSize: '12px', fontWeight: 600 }}>Spent: {formatCurrency(data.total, currency)}</p>
+                        <p style={{ fontSize: '12px', fontWeight: 600, color: 'var(--text-primary)' }}>Spent: {formatCurrency(data.total, currency)}</p>
                         <p style={{ fontSize: '10px', color: data.total > data.budget ? 'var(--accent-orange)' : 'var(--accent-green)' }}>
                           {data.total > data.budget ? `Over by ${formatCurrency(data.over, currency)}` : 'Within budget'}
                         </p>

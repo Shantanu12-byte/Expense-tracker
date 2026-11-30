@@ -5,10 +5,10 @@ import { useApp } from '../context/AppContext'
 import { formatCurrency, getMonthRange, getCategoryIcon, getCategoryName, getCategoryColor, hexToRgba } from '../lib/utils'
 import { format, subDays, startOfWeek, subWeeks, subMonths, startOfMonth, endOfMonth, getDaysInMonth } from 'date-fns'
 import {
-  BarChart, Bar, LineChart, Line, XAxis, YAxis, Tooltip, ResponsiveContainer,
-  PieChart, Pie, Cell, Legend,
+  AreaChart, Area, XAxis, YAxis, Tooltip, ResponsiveContainer,
+  PieChart, Pie, Cell,
 } from 'recharts'
-import { TrendingUp, TrendingDown, Wallet, Target, Edit2, Trash2, ChevronRight, Receipt, ArrowRight, Users, X, Gauge, RefreshCw } from 'lucide-react'
+import { TrendingUp, TrendingDown, Wallet, Target, Receipt, ArrowRight, Users, X, Gauge, RefreshCw, Plus, Sun, Moon } from 'lucide-react'
 import toast from 'react-hot-toast'
 import SMSReviewModal from '../components/SMSReviewModal'
 import { syncSubscriptions } from '../lib/subscriptionUtils'
@@ -20,7 +20,7 @@ const TREND_TABS = ['14 Days', '8 Weeks', '6 Months']
 
 export default function DashboardPage() {
   const navigate = useNavigate()
-  const { user, profile, categories, currency } = useApp()
+  const { user, profile, categories, currency, theme, toggleTheme, balances, adjustBalance, updateBalances } = useApp()
 
   const [todayTotal, setTodayTotal] = useState(0)
   const [weekTotal, setWeekTotal] = useState(0)
@@ -38,15 +38,10 @@ export default function DashboardPage() {
   const [isMounted, setIsMounted] = useState(false)
 
   // Account Balance state
-  const [cashBalance, setCashBalance] = useState(() => {
-    const saved = localStorage.getItem(`cash_balance_${user?.id}`)
-    return saved !== null ? parseFloat(saved) : 0
-  })
-  const [upiBalance, setUpiBalance] = useState(() => {
-    const saved = localStorage.getItem(`upi_balance_${user?.id}`)
-    return saved !== null ? parseFloat(saved) : 0
-  })
+  const cashBalance = balances.cash
+  const upiBalance = balances.upi
   const [showBalanceModal, setShowBalanceModal] = useState(false)
+  const [balanceMode, setBalanceMode] = useState('add')
   const [editCashBalance, setEditCashBalance] = useState('')
   const [editUpiBalance, setEditUpiBalance] = useState('')
 
@@ -246,18 +241,7 @@ export default function DashboardPage() {
         .single()
       
       if (!fetchErr && exp) {
-        const amt = exp.amount
-        if (exp.payment_method === 'Cash') {
-          const currentCash = parseFloat(localStorage.getItem(`cash_balance_${user?.id}`)) || 0
-          const nextCash = currentCash + amt
-          localStorage.setItem(`cash_balance_${user?.id}`, nextCash.toString())
-          setCashBalance(nextCash)
-        } else if (exp.payment_method === 'UPI') {
-          const currentUpi = parseFloat(localStorage.getItem(`upi_balance_${user?.id}`)) || 0
-          const nextUpi = currentUpi + amt
-          localStorage.setItem(`upi_balance_${user?.id}`, nextUpi.toString())
-          setUpiBalance(nextUpi)
-        }
+        adjustBalance(exp.payment_method, exp.amount)
       }
 
       const { error } = await supabase.from('expenses').delete().eq('id', id)
@@ -297,23 +281,41 @@ export default function DashboardPage() {
       style={{ padding: '0 20px 100px' }}
     >
       {/* Header */}
-      <header style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '24px 0 32px' }}>
-        <div>
-          <p className="label-caps" style={{ marginBottom: '2px', letterSpacing: '0.08em' }}>✨ Good {getGreeting()},</p>
-          <h1 className="italic" style={{ fontSize: '28px', color: 'var(--text-primary)' }}>
-            {displayName}
-          </h1>
+      <header style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '24px 0 28px' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+          <div style={{
+            width: '42px', height: '42px', borderRadius: '50%',
+            background: 'var(--bg-muted)',
+            border: '1px solid var(--border)',
+            display: 'flex', alignItems: 'center', justifyContent: 'center',
+            fontSize: '15px', fontWeight: 700, color: 'var(--accent-lime)',
+            fontFamily: 'var(--font-ui)',
+          }}>
+            {profile?.full_name?.split(' ').map(n => n[0]).join('') || 'A'}
+          </div>
+          <div>
+            <p className="label-caps" style={{ marginBottom: '2px', letterSpacing: '0.06em', fontSize: '11px' }}>Good {getGreeting()}</p>
+            <h1 className="italic" style={{ fontSize: '24px', color: 'var(--text-primary)', lineHeight: 1.1 }}>
+              {displayName}
+            </h1>
+          </div>
         </div>
-        <div style={{
-          width: '40px', height: '40px', borderRadius: '50%',
-          background: 'var(--bg-muted)',
-          display: 'flex', alignItems: 'center', justifyContent: 'center',
-          fontSize: '14px', fontWeight: 600, color: 'var(--text-secondary)',
-          fontFamily: 'var(--font-ui)',
-          boxShadow: 'var(--shadow)'
-        }}>
-          {profile?.full_name?.split(' ').map(n => n[0]).join('') || 'A'}
-        </div>
+        <button
+          onClick={toggleTheme}
+          aria-label={theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}
+          title={theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}
+          className="pressable"
+          style={{
+            width: '40px', height: '40px', borderRadius: '50%',
+            background: 'var(--bg-surface)',
+            border: '1px solid var(--border)',
+            display: 'flex', alignItems: 'center', justifyContent: 'center',
+            color: 'var(--text-primary)',
+            cursor: 'pointer',
+          }}
+        >
+          {theme === 'dark' ? <Sun size={18} /> : <Moon size={18} />}
+        </button>
       </header>
 
       {/* Hero Spending Card */}
@@ -322,16 +324,17 @@ export default function DashboardPage() {
           marginBottom: '0',
           position: 'relative',
           overflow: 'hidden',
-          background: 'var(--accent-green)',
+          background: 'var(--hero-gradient)',
+          color: 'var(--on-hero)',
           border: 'none',
           boxShadow: 'var(--shadow)',
           padding: '24px',
-          borderRadius: '20px'
+          borderRadius: '22px'
         }}>
-          <p className="label-caps" style={{ color: 'rgba(255, 255, 255, 0.8)', letterSpacing: '0.08em', marginBottom: '8px' }}>
+          <p className="label-caps" style={{ color: 'var(--on-hero-muted)', letterSpacing: '0.08em', marginBottom: '8px', fontWeight: 600 }}>
             Spent this month
           </p>
-          <h2 className="amount" style={{ fontSize: '48px', lineHeight: 1, marginBottom: '24px', color: 'var(--bg-surface)' }}>
+          <h2 className="amount" style={{ fontSize: '46px', lineHeight: 1, marginBottom: '22px', color: 'var(--on-hero)', fontWeight: 600 }}>
             {formatCurrency(monthTotal, currency)}
           </h2>
           
@@ -352,25 +355,25 @@ export default function DashboardPage() {
 
             return (
               <>
-                <div style={{ marginBottom: '12px', position: 'relative', height: '6px', background: 'rgba(0, 0, 0, 0.2)', borderRadius: '99px' }}>
+                <div style={{ marginBottom: '12px', position: 'relative', height: '6px', background: 'var(--hero-track)', borderRadius: '99px' }}>
                   {/* Spend Progress Layer */}
-                  <div style={{ position: 'absolute', top: 0, left: 0, height: '100%', width: `${Math.min(100, budgetUsedPct)}%`, background: 'var(--accent-orange)', borderRadius: '99px', transition: 'width 1s ease' }} />
+                  <div style={{ position: 'absolute', top: 0, left: 0, height: '100%', width: `${Math.min(100, budgetUsedPct)}%`, background: 'var(--on-hero)', borderRadius: '99px', transition: 'width 1s ease' }} />
                   {/* Today Marker */}
-                  <div style={{ position: 'absolute', top: '-4px', left: `${dayProgressPct}%`, height: '14px', width: '2px', background: 'rgba(255, 255, 255, 0.5)', borderRadius: '1px' }} />
+                  <div style={{ position: 'absolute', top: '-4px', left: `${dayProgressPct}%`, height: '14px', width: '2px', background: 'var(--on-hero-muted)', borderRadius: '1px' }} />
                 </div>
                 
-                <p style={{ fontFamily: 'var(--font-ui)', fontSize: '12px', color: 'rgba(255, 255, 255, 0.8)', display: 'flex', justifyContent: 'space-between' }}>
+                <p style={{ fontFamily: 'var(--font-ui)', fontSize: '12px', color: 'var(--on-hero-muted)', display: 'flex', justifyContent: 'space-between', fontWeight: 500 }}>
                   <span>
                     {paceStatus === 'fast' ? `Spending fast — ${formatCurrency(Math.abs(delta), currency)} over expected` : 
                      paceStatus === 'slow' ? `Great pace — ${formatCurrency(Math.abs(delta), currency)} under budget` : 
                      'On pace'}
                   </span>
-                  <span style={{ fontWeight: 600, color: 'var(--bg-surface)' }}>{formatCurrency(dailyAllowance, currency)}/day left</span>
+                  <span style={{ fontWeight: 700, color: 'var(--on-hero)' }}>{formatCurrency(dailyAllowance, currency)}/day left</span>
                 </p>
               </>
             )
           })() : (
-            <p style={{ fontFamily: 'var(--font-ui)', fontSize: '12px', color: 'rgba(255, 255, 255, 0.8)' }}>
+            <p style={{ fontFamily: 'var(--font-ui)', fontSize: '12px', color: 'var(--on-hero-muted)', fontWeight: 500 }}>
               Set a monthly budget to see your pace
             </p>
           )}
@@ -383,8 +386,9 @@ export default function DashboardPage() {
           <h3 className="label-caps">Account Balance</h3>
           <button
             onClick={() => {
-              setEditCashBalance(cashBalance.toString())
-              setEditUpiBalance(upiBalance.toString())
+              setBalanceMode('add')
+              setEditCashBalance('')
+              setEditUpiBalance('')
               setShowBalanceModal(true)
             }}
             style={{
@@ -414,24 +418,26 @@ export default function DashboardPage() {
           {/* Cash + UPI side by side */}
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
             <div style={{
-              background: 'var(--bg-base)',
-              borderRadius: '12px',
+              background: 'var(--bg-muted)',
+              border: '1px solid var(--border)',
+              borderRadius: '14px',
               padding: '14px',
               textAlign: 'center',
             }}>
-              <div style={{ fontSize: '20px', marginBottom: '6px', background: 'rgba(63, 108, 81, 0.15)', display: 'inline-flex', width: '40px', height: '40px', alignItems: 'center', justifyContent: 'center', borderRadius: '50%' }}>💵</div>
+              <div style={{ fontSize: '20px', marginBottom: '6px', background: 'var(--accent-green-light)', display: 'inline-flex', width: '40px', height: '40px', alignItems: 'center', justifyContent: 'center', borderRadius: '50%' }}>💵</div>
               <p className="label-caps" style={{ fontSize: '9px', marginBottom: '4px' }}>Cash</p>
               <p className="amount" style={{ fontSize: '20px', fontWeight: 600, color: 'var(--text-primary)' }}>
                 {formatCurrency(cashBalance, currency)}
               </p>
             </div>
             <div style={{
-              background: 'var(--bg-base)',
-              borderRadius: '12px',
+              background: 'var(--bg-muted)',
+              border: '1px solid var(--border)',
+              borderRadius: '14px',
               padding: '14px',
               textAlign: 'center',
             }}>
-              <div style={{ fontSize: '20px', marginBottom: '6px', background: 'var(--bg-muted)', display: 'inline-flex', width: '40px', height: '40px', alignItems: 'center', justifyContent: 'center', borderRadius: '50%' }}>📱</div>
+              <div style={{ fontSize: '20px', marginBottom: '6px', background: 'var(--bg-surface)', display: 'inline-flex', width: '40px', height: '40px', alignItems: 'center', justifyContent: 'center', borderRadius: '50%' }}>📱</div>
               <p className="label-caps" style={{ fontSize: '9px', marginBottom: '4px' }}>UPI</p>
               <p className="amount" style={{ fontSize: '20px', fontWeight: 600, color: 'var(--text-primary)' }}>
                 {formatCurrency(upiBalance, currency)}
@@ -543,24 +549,30 @@ export default function DashboardPage() {
       </section>
 
       {/* Advanced Features Quick Access */}
-      <section className="section-gap" style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '12px' }}>
-        <button onClick={() => navigate('/subscriptions')} className="glass-card pressable" style={{ padding: '16px 8px', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '8px', border: 'none', background: 'var(--bg-surface)' }}>
-          <div style={{ width: '40px', height: '40px', borderRadius: '50%', background: 'rgba(189, 83, 43, 0.15)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-            <Receipt size={20} color="var(--accent-orange)" />
+      <section className="section-gap" style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '10px' }}>
+        <button onClick={() => navigate('/subscriptions')} className="glass-card pressable" style={{ padding: '14px 6px', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '8px', background: 'var(--bg-surface)', cursor: 'pointer' }}>
+          <div style={{ width: '40px', height: '40px', borderRadius: '14px', background: 'var(--accent-orange-light)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+            <Receipt size={18} color="var(--accent-orange)" />
           </div>
-          <span style={{ fontSize: '10px', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.05em', color: 'var(--text-primary)' }}>Subs</span>
+          <span style={{ fontSize: '10px', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.04em', color: 'var(--text-secondary)' }}>Subs</span>
         </button>
-        <button onClick={() => navigate('/savings')} className="glass-card pressable" style={{ padding: '16px 8px', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '8px', border: 'none', background: 'var(--bg-surface)' }}>
-          <div style={{ width: '40px', height: '40px', borderRadius: '50%', background: 'rgba(63, 108, 81, 0.15)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-            <Target size={20} color="var(--accent-green)" />
+        <button onClick={() => navigate('/savings')} className="glass-card pressable" style={{ padding: '14px 6px', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '8px', background: 'var(--bg-surface)', cursor: 'pointer' }}>
+          <div style={{ width: '40px', height: '40px', borderRadius: '14px', background: 'var(--accent-green-light)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+            <Target size={18} color="var(--accent-green)" />
           </div>
-          <span style={{ fontSize: '10px', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.05em', color: 'var(--text-primary)' }}>Goals</span>
+          <span style={{ fontSize: '10px', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.04em', color: 'var(--text-secondary)' }}>Goals</span>
         </button>
-        <button onClick={() => navigate('/splits')} className="glass-card pressable" style={{ padding: '16px 8px', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '8px', border: 'none', background: 'var(--bg-surface)' }}>
-          <div style={{ width: '40px', height: '40px', borderRadius: '50%', background: 'rgba(59, 130, 246, 0.15)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-            <Users size={20} color="#3b82f6" />
+        <button onClick={() => navigate('/splits')} className="glass-card pressable" style={{ padding: '14px 6px', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '8px', background: 'var(--bg-surface)', cursor: 'pointer' }}>
+          <div style={{ width: '40px', height: '40px', borderRadius: '14px', background: 'rgba(155, 140, 255, 0.14)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+            <Users size={18} color="var(--accent-lavender)" />
           </div>
-          <span style={{ fontSize: '10px', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.05em', color: 'var(--text-primary)' }}>Splits</span>
+          <span style={{ fontSize: '10px', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.04em', color: 'var(--text-secondary)' }}>Splits</span>
+        </button>
+        <button onClick={() => navigate('/settings')} className="glass-card pressable" style={{ padding: '14px 6px', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '8px', background: 'var(--bg-surface)', cursor: 'pointer' }}>
+          <div style={{ width: '40px', height: '40px', borderRadius: '14px', background: 'var(--bg-muted)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+            <Plus size={18} color="var(--text-primary)" />
+          </div>
+          <span style={{ fontSize: '10px', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.04em', color: 'var(--text-secondary)' }}>Top up</span>
         </button>
       </section>
       
@@ -582,7 +594,7 @@ export default function DashboardPage() {
           >
             <div style={{
               width: '40px', height: '40px', borderRadius: '12px',
-              background: 'var(--accent-green)', color: 'white',
+              background: 'var(--accent-green)', color: 'var(--on-accent-green)',
               display: 'flex', alignItems: 'center', justifyContent: 'center'
             }}>
               <Receipt size={20} />
@@ -650,34 +662,43 @@ export default function DashboardPage() {
 
       {/* Spending Trend */}
       <section className="section-gap">
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
-          <h3 className="italic" style={{ fontSize: '20px' }}>Spending trend</h3>
-          <div style={{ display: 'flex', gap: '8px' }}>
-            {['14D', '8W', '6M'].map((t, i) => (
-              <TagChip key={t} active={trendTab === i} onClick={() => setTrendTab(i)} style={{ padding: '4px 12px', fontSize: '11px' }}>
-                {t}
-              </TagChip>
-            ))}
+        <div className="glass-card" style={{ padding: '20px' }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
+            <h3 className="italic" style={{ fontSize: '20px', color: 'var(--text-primary)' }}>Spending trend</h3>
+            <div style={{ display: 'flex', gap: '6px' }}>
+              {['14D', '8W', '6M'].map((t, i) => (
+                <TagChip key={t} active={trendTab === i} onClick={() => setTrendTab(i)} style={{ padding: '4px 10px', fontSize: '11px' }}>
+                  {t}
+                </TagChip>
+              ))}
+            </div>
           </div>
-        </div>
-        <div style={{ height: '180px', width: '100%' }}>
-          {isMounted && (
-            <ResponsiveContainer width="100%" height="100%">
-              <LineChart data={trendData}>
-                <XAxis dataKey="name" axisLine={false} tickLine={false} tick={{ fill: 'var(--text-muted)', fontSize: 10, fontWeight: 500 }} padding={{ left: 10, right: 10 }} />
-                <YAxis hide domain={[0, 'auto']} />
-                <Tooltip content={<CustomTooltip />} cursor={{ stroke: 'var(--border)', strokeWidth: 1 }} />
-                <Line 
-                  type="monotone" 
-                  dataKey="amount" 
-                  stroke="var(--accent-orange)" 
-                  strokeWidth={2.5} 
-                  dot={false} 
-                  activeDot={{ r: 4, fill: 'var(--accent-orange)', stroke: 'white', strokeWidth: 2 }} 
-                />
-              </LineChart>
-            </ResponsiveContainer>
-          )}
+          <div style={{ height: '180px', width: '100%' }}>
+            {isMounted && (
+              <ResponsiveContainer width="100%" height="100%">
+                <AreaChart data={trendData}>
+                  <defs>
+                    <linearGradient id="spendTrendFill" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="5%" stopColor="var(--accent-lime)" stopOpacity={0.32} />
+                      <stop offset="95%" stopColor="var(--accent-lime)" stopOpacity={0} />
+                    </linearGradient>
+                  </defs>
+                  <XAxis dataKey="name" axisLine={false} tickLine={false} tick={{ fill: 'var(--text-muted)', fontSize: 10, fontWeight: 500 }} padding={{ left: 10, right: 10 }} />
+                  <YAxis hide domain={[0, 'auto']} />
+                  <Tooltip content={<CustomTooltip />} cursor={{ stroke: 'var(--border-strong)', strokeWidth: 1 }} />
+                  <Area
+                    type="monotone"
+                    dataKey="amount"
+                    stroke="var(--accent-lime)"
+                    strokeWidth={2.5}
+                    fill="url(#spendTrendFill)"
+                    dot={false}
+                    activeDot={{ r: 5, fill: 'var(--accent-lime)', stroke: 'var(--bg-surface)', strokeWidth: 2 }}
+                  />
+                </AreaChart>
+              </ResponsiveContainer>
+            )}
+          </div>
         </div>
       </section>
 
@@ -718,8 +739,8 @@ export default function DashboardPage() {
           <div className="glass-card" style={{ width: '90%', maxWidth: '320px' }} onClick={e => e.stopPropagation()}>
             <h3 style={{ marginBottom: '12px' }}>Delete transaction?</h3>
             <div style={{ display: 'flex', gap: '12px' }}>
-              <button onClick={() => setDeleteId(null)} className="btn-primary" style={{ flex: 1, background: 'var(--bg-muted)', color: 'var(--text-primary)' }}>Cancel</button>
-              <button onClick={() => deleteExpense(deleteId)} className="btn-primary" style={{ flex: 1, background: 'var(--accent-orange)' }}>Delete</button>
+              <button onClick={() => setDeleteId(null)} className="btn-secondary" style={{ flex: 1 }}>Cancel</button>
+              <button onClick={() => deleteExpense(deleteId)} className="btn-primary" style={{ flex: 1, background: 'var(--accent-orange)', color: 'white' }}>Delete</button>
             </div>
           </div>
         </div>
@@ -735,8 +756,8 @@ export default function DashboardPage() {
       {/* Update Balance Modal */}
       {showBalanceModal && (
         <div className="modal-overlay center" onClick={() => setShowBalanceModal(false)}>
-          <div className="modal-content center-modal" style={{ maxWidth: '360px', width: '90%' }} onClick={e => e.stopPropagation()}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px' }}>
+          <div className="modal-content center-modal" style={{ maxWidth: '380px', width: '92%' }} onClick={e => e.stopPropagation()}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
               <h3 className="italic" style={{ fontSize: '20px', display: 'flex', alignItems: 'center', gap: '8px' }}>
                 <Wallet size={20} /> Update Balance
               </h3>
@@ -745,54 +766,146 @@ export default function DashboardPage() {
               </button>
             </div>
 
-            <p style={{ color: 'var(--text-secondary)', fontSize: '12px', marginBottom: '20px', lineHeight: 1.5 }}>
-              Set your current account balances. These will be automatically reduced when you log expenses.
+            {/* Mode Switch: Add to existing vs Set exact */}
+            <div style={{
+              display: 'flex',
+              background: 'var(--bg-muted)',
+              padding: '4px',
+              borderRadius: '10px',
+              marginBottom: '14px',
+              border: '1px solid var(--border)',
+            }}>
+              <button
+                type="button"
+                onClick={() => {
+                  setBalanceMode('add')
+                  setEditCashBalance('')
+                  setEditUpiBalance('')
+                }}
+                style={{
+                  flex: 1, padding: '8px 10px', borderRadius: '8px', border: 'none',
+                  fontSize: '12px', fontWeight: 600, cursor: 'pointer',
+                  background: balanceMode === 'add' ? 'var(--accent-lime)' : 'transparent',
+                  color: balanceMode === 'add' ? 'var(--on-hero)' : 'var(--text-secondary)',
+                  transition: 'all 0.2s ease',
+                }}
+              >
+                + Add Money
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setBalanceMode('set')
+                  setEditCashBalance(cashBalance.toString())
+                  setEditUpiBalance(upiBalance.toString())
+                }}
+                style={{
+                  flex: 1, padding: '8px 10px', borderRadius: '8px', border: 'none',
+                  fontSize: '12px', fontWeight: 600, cursor: 'pointer',
+                  background: balanceMode === 'set' ? 'var(--accent-lime)' : 'transparent',
+                  color: balanceMode === 'set' ? 'var(--on-hero)' : 'var(--text-secondary)',
+                  transition: 'all 0.2s ease',
+                }}
+              >
+                Set Exact
+              </button>
+            </div>
+
+            <p style={{ color: 'var(--text-secondary)', fontSize: '12px', marginBottom: '16px', lineHeight: 1.5 }}>
+              {balanceMode === 'add'
+                ? 'Add money on top of your existing Cash or UPI balance.'
+                : 'Set exact Cash and UPI balances. Blank fields keep your existing balance.'}
             </p>
 
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
               <div>
-                <label className="label-caps" style={{ display: 'flex', alignItems: 'center', gap: '6px', marginBottom: '8px' }}>
-                  <span>💵</span> Cash Balance
-                </label>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px' }}>
+                  <label className="label-caps" style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                    <span>💵</span> {balanceMode === 'add' ? 'Add to Cash' : 'Cash Balance'}
+                  </label>
+                  <span style={{ fontSize: '11px', color: 'var(--text-muted)' }}>
+                    Current: {formatCurrency(cashBalance, currency)}
+                  </span>
+                </div>
                 <input
                   type="number"
+                  min={balanceMode === 'add' ? '0' : undefined}
+                  step="any"
                   value={editCashBalance}
                   onChange={e => setEditCashBalance(e.target.value)}
-                  placeholder="Enter cash balance"
+                  placeholder={balanceMode === 'add' ? 'Amount to add to Cash' : 'Enter cash balance'}
                   className="input-field"
-                  style={{ border: 'none', background: 'var(--bg-base)' }}
+                  style={{ border: '1px solid var(--border)', background: 'var(--bg-muted)' }}
                 />
               </div>
               <div>
-                <label className="label-caps" style={{ display: 'flex', alignItems: 'center', gap: '6px', marginBottom: '8px' }}>
-                  <span>📱</span> UPI Balance
-                </label>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px' }}>
+                  <label className="label-caps" style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                    <span>📱</span> {balanceMode === 'add' ? 'Add to UPI (Online)' : 'UPI Balance'}
+                  </label>
+                  <span style={{ fontSize: '11px', color: 'var(--text-muted)' }}>
+                    Current: {formatCurrency(upiBalance, currency)}
+                  </span>
+                </div>
                 <input
                   type="number"
+                  min={balanceMode === 'add' ? '0' : undefined}
+                  step="any"
                   value={editUpiBalance}
                   onChange={e => setEditUpiBalance(e.target.value)}
-                  placeholder="Enter UPI balance"
+                  placeholder={balanceMode === 'add' ? 'Amount to add to UPI' : 'Enter UPI balance'}
                   className="input-field"
-                  style={{ border: 'none', background: 'var(--bg-base)' }}
+                  style={{ border: '1px solid var(--border)', background: 'var(--bg-muted)' }}
                 />
               </div>
             </div>
 
+            {(() => {
+              const cVal = parseFloat(editCashBalance)
+              const uVal = parseFloat(editUpiBalance)
+              const nextCash = balanceMode === 'add'
+                ? cashBalance + (Number.isFinite(cVal) && cVal > 0 ? cVal : 0)
+                : (editCashBalance !== '' && Number.isFinite(cVal) ? cVal : cashBalance)
+              const nextUpi = balanceMode === 'add'
+                ? upiBalance + (Number.isFinite(uVal) && uVal > 0 ? uVal : 0)
+                : (editUpiBalance !== '' && Number.isFinite(uVal) ? uVal : upiBalance)
+              return (
+                <div style={{
+                  marginTop: '16px', padding: '12px', borderRadius: '10px',
+                  background: 'var(--bg-muted)', border: '1px solid var(--border)',
+                  display: 'flex', justifyContent: 'space-between', alignItems: 'center',
+                }}>
+                  <span className="label-caps" style={{ fontSize: '10px' }}>New Total Balance</span>
+                  <span className="amount" style={{ fontSize: '18px', color: 'var(--accent-green)' }}>
+                    {formatCurrency(nextCash + nextUpi, currency)}
+                  </span>
+                </div>
+              )
+            })()}
+
             <button
               onClick={() => {
-                const newCash = parseFloat(editCashBalance) || 0
-                const newUpi = parseFloat(editUpiBalance) || 0
-                setCashBalance(newCash)
-                setUpiBalance(newUpi)
-                localStorage.setItem(`cash_balance_${user.id}`, newCash.toString())
-                localStorage.setItem(`upi_balance_${user.id}`, newUpi.toString())
-                setShowBalanceModal(false)
-                toast.success('Balances updated! 💰')
+                if (balanceMode === 'add') {
+                  const addCash = parseFloat(editCashBalance) || 0
+                  const addUpi = parseFloat(editUpiBalance) || 0
+                  if (addCash <= 0 && addUpi <= 0) {
+                    toast.error('Enter an amount to add')
+                    return
+                  }
+                  if (addCash > 0) adjustBalance('Cash', addCash)
+                  if (addUpi > 0) adjustBalance('UPI', addUpi)
+                  setShowBalanceModal(false)
+                  toast.success('Money added to balance! 💰')
+                } else {
+                  updateBalances(editCashBalance, editUpiBalance)
+                  setShowBalanceModal(false)
+                  toast.success('Balances updated! 💰')
+                }
               }}
               className="btn-primary"
-              style={{ width: '100%', marginTop: '24px', background: 'var(--text-primary)' }}
+              style={{ width: '100%', marginTop: '20px' }}
             >
-              Save Balances
+              {balanceMode === 'add' ? 'Add to Balance' : 'Save Balances'}
             </button>
           </div>
         </div>

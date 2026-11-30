@@ -1,6 +1,6 @@
 import { createContext, useContext, useEffect, useState, useCallback } from 'react'
 import { supabase, isConfigured } from '../lib/supabase'
-import { DEFAULT_CATEGORIES } from '../lib/utils'
+import { DEFAULT_CATEGORIES, getAccountBalances, adjustAccountBalance, setAccountBalances } from '../lib/utils'
 
 const AppContext = createContext(null)
 
@@ -15,8 +15,23 @@ export const AppProvider = ({ children }) => {
   const [profile, setProfile] = useState(null)
   const [categories, setCategories] = useState([])
   const [expenses, setExpenses] = useState([])
+  const [balances, setBalances] = useState({ cash: 0, upi: 0, total: 0 })
   const [loading, setLoading] = useState(true)
   const [authLoading, setAuthLoading] = useState(true)
+  const [theme, setTheme] = useState(() => localStorage.getItem('spendly_theme') || 'dark')
+
+  useEffect(() => {
+    document.documentElement.setAttribute('data-theme', theme)
+    localStorage.setItem('spendly_theme', theme)
+    const metaTheme = document.querySelector('meta[name="theme-color"]')
+    if (metaTheme) {
+      metaTheme.setAttribute('content', theme === 'dark' ? '#0B0D12' : '#F5EFEB')
+    }
+  }, [theme])
+
+  const toggleTheme = useCallback(() => {
+    setTheme(prev => (prev === 'dark' ? 'light' : 'dark'))
+  }, [])
 
   // Auth listener
   useEffect(() => {
@@ -31,18 +46,45 @@ export const AppProvider = ({ children }) => {
     return () => subscription.unsubscribe()
   }, [])
 
-  // Load profile + categories when user changes
+  // Load profile + categories + balances when user changes
   useEffect(() => {
     if (user) {
+      setBalances(getAccountBalances(user.id))
       loadProfile()
       loadCategories()
     } else {
       setProfile(null)
       setCategories([])
       setExpenses([])
+      setBalances({ cash: 0, upi: 0, total: 0 })
       setLoading(false)
     }
   }, [user])
+
+  useEffect(() => {
+    if (!user?.id) return
+    const handleStorage = (e) => {
+      if (e.key === `cash_balance_${user.id}` || e.key === `upi_balance_${user.id}`) {
+        setBalances(getAccountBalances(user.id))
+      }
+    }
+    window.addEventListener('storage', handleStorage)
+    return () => window.removeEventListener('storage', handleStorage)
+  }, [user?.id])
+
+  const adjustBalance = useCallback((method, delta) => {
+    if (!user?.id) return { cash: 0, upi: 0, total: 0 }
+    const next = adjustAccountBalance(user.id, method, delta)
+    setBalances(next)
+    return next
+  }, [user?.id])
+
+  const updateBalances = useCallback((cash, upi) => {
+    if (!user?.id) return { cash: 0, upi: 0, total: 0 }
+    const next = setAccountBalances(user.id, cash, upi)
+    setBalances(next)
+    return next
+  }, [user?.id])
 
   const loadProfile = async () => {
     const { data, error } = await supabase
@@ -130,6 +172,12 @@ export const AppProvider = ({ children }) => {
     refreshCategories,
     refreshProfile,
     currency: profile?.currency || 'INR',
+    theme,
+    setTheme,
+    toggleTheme,
+    balances,
+    adjustBalance,
+    updateBalances,
   }
 
   return <AppContext.Provider value={value}>{children}</AppContext.Provider>

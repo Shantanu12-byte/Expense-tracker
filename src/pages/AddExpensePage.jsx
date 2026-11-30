@@ -22,7 +22,7 @@ const DEFAULT_PRESETS = [
 
 export default function AddExpensePage() {
   const navigate = useNavigate()
-  const { user, categories, currency } = useApp()
+  const { user, categories, currency, adjustBalance } = useApp()
 
   const [amount, setAmount] = useState('')
   const [selectedCategory, setSelectedCategory] = useState(null)
@@ -165,14 +165,7 @@ export default function AddExpensePage() {
       }
 
       // Auto-deduct from account balance
-      const expenseAmt = parseFloat(amount)
-      if (paymentMethod === 'Cash') {
-        const currentCash = parseFloat(localStorage.getItem(`cash_balance_${user.id}`)) || 0
-        localStorage.setItem(`cash_balance_${user.id}`, (currentCash - expenseAmt).toString())
-      } else if (paymentMethod === 'UPI') {
-        const currentUpi = parseFloat(localStorage.getItem(`upi_balance_${user.id}`)) || 0
-        localStorage.setItem(`upi_balance_${user.id}`, (currentUpi - expenseAmt).toString())
-      }
+      adjustBalance(paymentMethod, -parseFloat(amount))
 
       toast.success('Expense added! 💰')
       navigate('/')
@@ -232,12 +225,12 @@ export default function AddExpensePage() {
         flexDirection: 'column'
       }}
     >
-      <div style={{ flex: 1, background: 'rgba(0,0,0,0.1)' }} onClick={() => navigate(-1)} />
+      <div style={{ flex: 1, background: 'rgba(0,0,0,0.5)' }} onClick={() => navigate(-1)} />
       
       <div className="bottom-sheet" style={{ 
         padding: '12px 20px 40px', 
         minHeight: '85vh',
-        boxShadow: '0 -8px 32px rgba(28,25,23,0.1)'
+        boxShadow: 'var(--sheet-shadow)'
       }} onClick={e => e.stopPropagation()}>
         {/* Drag Handle */}
         <div style={{ width: '32px', height: '4px', background: 'var(--bg-muted)', borderRadius: '99px', margin: '0 auto 32px' }} />
@@ -303,8 +296,8 @@ export default function AddExpensePage() {
                     display: 'flex', alignItems: 'center', gap: '8px',
                     padding: '10px 16px', borderRadius: '99px',
                     background: isActive ? 'var(--accent-green)' : 'var(--bg-muted)',
-                    color: isActive ? 'var(--bg-surface)' : 'var(--text-secondary)',
-                    border: 'none', cursor: 'pointer', whiteSpace: 'nowrap'
+                    color: isActive ? 'var(--on-accent-green)' : 'var(--text-secondary)',
+                    border: isActive ? 'none' : '1px solid var(--border)', cursor: 'pointer', whiteSpace: 'nowrap'
                   }}
                 >
                   <span style={{ fontSize: '16px' }}>{cat.icon}</span>
@@ -390,7 +383,7 @@ export default function AddExpensePage() {
           onClick={handleSave}
           disabled={loading}
           className="btn-primary"
-          style={{ width: '100%', height: '52px', borderRadius: '12px', fontSize: '16px', background: 'var(--text-primary)' }}
+          style={{ width: '100%', height: '52px', borderRadius: '12px', fontSize: '16px' }}
         >
           {loading ? 'Saving...' : 'Save Expense'}
         </button>

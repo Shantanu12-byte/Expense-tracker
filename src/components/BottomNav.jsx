@@ -15,14 +15,22 @@ export default function BottomNav() {
 
   return (
     <nav style={{
-      position: 'absolute', bottom: 0, left: 0, right: 0,
-      background: 'var(--bg-surface)',
-      borderTop: '1px solid var(--border)',
-      display: 'flex', alignItems: 'center', justifyContent: 'space-around',
-      height: '64px',
-      paddingBottom: 'env(safe-area-inset-bottom)',
+      position: 'absolute',
+      bottom: 'max(12px, env(safe-area-inset-bottom))',
+      left: '16px',
+      right: '16px',
+      background: 'var(--nav-bg)',
+      backdropFilter: 'blur(16px)',
+      WebkitBackdropFilter: 'blur(16px)',
+      border: '1px solid var(--border)',
+      borderRadius: '999px',
+      boxShadow: 'var(--nav-shadow)',
+      display: 'flex',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      padding: '6px',
+      gap: '4px',
       zIndex: 100,
-      width: '100%',
     }}>
       {navItems.map(({ path, icon: Icon, label, isFab }) => {
         const isActive = location.pathname === path
@@ -32,23 +40,25 @@ export default function BottomNav() {
             <button
               key={path}
               onClick={() => navigate(path)}
-              className="pulse-ring"
+              aria-label={label}
+              title={label}
+              className="pressable"
               style={{
-                width: '52px', height: '52px',
+                width: '42px',
+                height: '42px',
                 borderRadius: '50%',
-                background: 'var(--text-primary)',
-                border: 'none',
-                color: 'white',
-                display: 'flex', alignItems: 'center', justifyContent: 'center',
+                background: isActive ? 'var(--accent-lime)' : 'var(--bg-muted)',
+                border: '1px solid var(--border-strong)',
+                color: isActive ? 'var(--on-hero)' : 'var(--accent-orange)',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
                 cursor: 'pointer',
-                boxShadow: '0 8px 24px rgba(28,25,23,0.25)',
-                transform: 'translateY(-20px)',
                 transition: 'all 0.2s ease',
                 flexShrink: 0,
-                position: 'relative',
               }}
             >
-              <Plus size={24} strokeWidth={2.5} />
+              <Plus size={20} strokeWidth={2.5} />
             </button>
           )
         }
@@ -57,27 +67,36 @@ export default function BottomNav() {
           <button
             key={path}
             onClick={() => navigate(path)}
+            aria-label={label}
+            title={label}
+            className="pressable"
             style={{
-              display: 'flex', flexDirection: 'column', alignItems: 'center',
-              justifyContent: 'center', gap: isActive ? '2px' : '0',
-              background: 'none', border: 'none', cursor: 'pointer',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              gap: '6px',
+              background: isActive ? 'var(--accent-lime)' : 'transparent',
+              color: isActive ? 'var(--on-hero)' : 'var(--text-muted)',
+              border: 'none',
+              borderRadius: '999px',
+              padding: isActive ? '10px 14px' : '10px 12px',
+              cursor: 'pointer',
               transition: 'all 0.2s ease',
-              color: isActive ? 'var(--text-primary)' : 'var(--text-muted)',
-              flex: 1,
-              height: '100%',
+              flex: isActive ? '0 0 auto' : 1,
+              height: '42px',
             }}
           >
-            <Icon 
-              size={22} 
-              strokeWidth={isActive ? 2 : 1.5} 
-              fill={isActive ? 'var(--text-primary)' : 'none'} 
+            <Icon
+              size={19}
+              strokeWidth={isActive ? 2.2 : 1.75}
             />
             {isActive && (
-              <span style={{ 
-                fontSize: '11px', 
-                fontWeight: 600, 
+              <span style={{
+                fontSize: '12px',
+                fontWeight: 700,
                 fontFamily: 'var(--font-ui)',
-                letterSpacing: '0.02em'
+                letterSpacing: '0.01em',
+                whiteSpace: 'nowrap',
               }}>
                 {label}
               </span>

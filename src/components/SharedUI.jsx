@@ -14,27 +14,27 @@ export function BalanceHeroCard({ title, amount, currency, deltaText, variant = 
   const isGreen = variant === 'green'
   return (
     <div className="glass-card" style={{
-      background: isGreen ? 'var(--accent-green)' : 'var(--bg-surface)',
-      color: isGreen ? 'white' : 'var(--text-primary)',
+      background: isGreen ? 'var(--hero-gradient)' : 'var(--bg-surface)',
+      color: isGreen ? 'var(--on-hero)' : 'var(--text-primary)',
       border: isGreen ? 'none' : '1px solid var(--border)',
       padding: '24px',
       marginBottom: '24px',
       position: 'relative',
       overflow: 'hidden'
     }}>
-      <p className="label-caps" style={{ color: isGreen ? 'rgba(255,255,255,0.7)' : 'var(--text-muted)', marginBottom: '8px' }}>
+      <p className="label-caps" style={{ color: isGreen ? 'var(--on-hero-muted)' : 'var(--text-muted)', marginBottom: '8px' }}>
         {title}
       </p>
       <h2 className="amount" style={{ fontSize: '48px', lineHeight: 1, marginBottom: deltaText ? '12px' : '0' }}>
         {formatCurrency(amount, currency)}
       </h2>
       {deltaText && (
-        <p style={{ fontFamily: 'var(--font-ui)', fontSize: '13px', color: isGreen ? 'rgba(255,255,255,0.9)' : 'var(--text-secondary)' }}>
+        <p style={{ fontFamily: 'var(--font-ui)', fontSize: '13px', color: isGreen ? 'var(--on-hero-muted)' : 'var(--text-secondary)' }}>
           {deltaText}
         </p>
       )}
       {paceStatus && (
-        <p style={{ marginTop: '16px', fontFamily: 'var(--font-ui)', fontSize: '12px', color: isGreen ? 'rgba(255,255,255,0.8)' : 'var(--text-muted)' }}>
+        <p style={{ marginTop: '16px', fontFamily: 'var(--font-ui)', fontSize: '12px', color: isGreen ? 'var(--on-hero-muted)' : 'var(--text-muted)' }}>
           {paceStatus}
         </p>
       )}
@@ -44,7 +44,7 @@ export function BalanceHeroCard({ title, amount, currency, deltaText, variant = 
 
 export function StatChip({ icon, label, amount, currency, type = 'neutral' }) {
   const color = type === 'income' ? 'var(--accent-green)' : type === 'expense' ? 'var(--accent-orange)' : 'var(--text-primary)'
-  const bg = type === 'income' ? 'rgba(63, 108, 81, 0.15)' : type === 'expense' ? 'rgba(189, 83, 43, 0.15)' : 'var(--bg-muted)'
+  const bg = type === 'income' ? 'var(--accent-green-light)' : type === 'expense' ? 'var(--accent-orange-light)' : 'var(--bg-muted)'
   return (
     <div className="glass-card pressable" style={{
       padding: '16px',
@@ -134,12 +134,13 @@ export function ProgressBar({ percent, color, trackColor = 'var(--bg-muted)' }) 
 export function TagChip({ active, children, onClick, style = {} }) {
   return (
     <button onClick={onClick} className="tag pressable" style={{
-      background: active ? 'var(--text-primary)' : 'var(--bg-muted)',
-      color: active ? 'white' : 'var(--text-secondary)',
-      border: 'none',
+      background: active ? 'var(--btn-primary-bg)' : 'var(--bg-muted)',
+      color: active ? 'var(--btn-primary-fg)' : 'var(--text-secondary)',
+      border: active ? 'none' : '1px solid var(--border)',
       cursor: 'pointer',
       padding: '8px 16px',
       fontSize: '13px',
+      fontWeight: active ? 600 : 500,
       whiteSpace: 'nowrap',
       ...style
     }}>
@@ -177,7 +178,7 @@ export function GoalCard({ icon, title, current, target, currency, onClick, icon
       
       <div style={{ 
         marginTop: '16px', padding: '10px 12px', borderRadius: '8px', 
-        background: isOffTrack ? 'rgba(189, 83, 43, 0.15)' : 'rgba(63, 108, 81, 0.15)',
+        background: isOffTrack ? 'var(--accent-orange-light)' : 'var(--accent-green-light)',
         color: isOffTrack ? 'var(--accent-orange)' : 'var(--accent-green)',
         fontSize: '12px', fontWeight: 600
       }}>

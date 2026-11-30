@@ -8,18 +8,24 @@
     <title>Spendly — Your Personal Finance Journal</title>
     <meta name="description" content="A warm, minimal personal finance tool designed for intentional spending and clarity." />
     <link rel="manifest" href="/manifest.json" />
-    <meta name="theme-color" content="#F7F5F0" />
+    <meta name="theme-color" content="#0B0D12" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <meta name="apple-mobile-web-app-title" content="Spendly" />
     <link rel="apple-touch-startup-image" href="/logo.png" />
+    <script>
+      (function () {
+        var t = localStorage.getItem('spendly_theme') || 'dark';
+        document.documentElement.setAttribute('data-theme', t);
+      })();
+    </script>
     <style>
-      body { background-color: #F7F5F0; margin: 0; }
+      body { background-color: #0B0D12; margin: 0; }
     </style>
   </head>
   <body>
     <div id="root">
-      <div style="height: 100vh; display: flex; align-items: center; justify-content: center; background: #F7F5F0; font-family: sans-serif; color: #57534E;">
+      <div style="height: 100vh; display: flex; align-items: center; justify-content: center; background: #0B0D12; font-family: sans-serif; color: #A6AEBD;">
         Loading Spendly...
       </div>
     </div>

@@ -144,8 +144,8 @@ export default function HistoryPage() {
                       justifyContent: 'center',
                       borderRadius: '50%',
                       cursor: 'pointer',
-                      background: isSelected ? 'var(--text-primary)' : 'transparent',
-                      color: isSelected ? 'white' : 'var(--text-primary)',
+                      background: isSelected ? 'var(--accent-lime)' : 'transparent',
+                      color: isSelected ? 'var(--on-hero)' : 'var(--text-primary)',
                       position: 'relative',
                       fontSize: '14px',
                       transition: 'all 0.2s ease'
@@ -193,7 +193,8 @@ export default function HistoryPage() {
               padding: '24px 20px 100px',
               borderTopLeftRadius: '24px',
               borderTopRightRadius: '24px',
-              boxShadow: '0 -8px 32px rgba(28,25,23,0.1)',
+              boxShadow: 'var(--sheet-shadow)',
+              borderTop: '1px solid var(--border)',
               zIndex: 100
             }}
           >
@@ -235,8 +236,8 @@ export default function HistoryPage() {
           <div className="glass-card" style={{ width: '90%', maxWidth: '320px' }} onClick={e => e.stopPropagation()}>
             <h3 style={{ marginBottom: '12px' }}>Delete transaction?</h3>
             <div style={{ display: 'flex', gap: '12px' }}>
-              <button onClick={() => setDeleteId(null)} className="btn-primary" style={{ flex: 1, background: 'var(--bg-muted)', color: 'var(--text-primary)' }}>Cancel</button>
-              <button onClick={() => deleteExpense(deleteId)} className="btn-primary" style={{ flex: 1, background: 'var(--accent-orange)' }}>Delete</button>
+              <button onClick={() => setDeleteId(null)} className="btn-secondary" style={{ flex: 1 }}>Cancel</button>
+              <button onClick={() => deleteExpense(deleteId)} className="btn-primary" style={{ flex: 1, background: 'var(--accent-orange)', color: 'white' }}>Delete</button>
             </div>
           </div>
         </div>

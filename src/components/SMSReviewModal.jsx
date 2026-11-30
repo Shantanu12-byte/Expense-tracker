@@ -109,7 +109,7 @@ export default function SMSReviewModal({ onClose, onUpdate }) {
                   <button onClick={() => handleIgnore(item.id)} style={{ flex: 1, padding: '12px', borderRadius: '12px', border: 'none', background: 'var(--bg-base)', color: 'var(--text-secondary)', fontWeight: 600, cursor: 'pointer' }}>
                     Ignore
                   </button>
-                  <button onClick={() => handleAccept(item)} style={{ flex: 2, padding: '12px', borderRadius: '12px', border: 'none', background: 'var(--text-primary)', color: 'white', fontWeight: 600, cursor: 'pointer' }}>
+                  <button onClick={() => handleAccept(item)} style={{ flex: 2, padding: '12px', borderRadius: '12px', border: 'none', background: 'var(--btn-primary-bg)', color: 'var(--btn-primary-fg)', fontWeight: 600, cursor: 'pointer' }}>
                     Add expense
                   </button>
                 </div>

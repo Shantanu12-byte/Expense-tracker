@@ -59,6 +59,56 @@ export const DEFAULT_CATEGORIES = [
 
 export const PAYMENT_METHODS = ['Cash', 'UPI', 'Card', 'Net Banking']
 
+const readBalance = (key, storage) => {
+  if (!storage) return 0
+  const val = parseFloat(storage.getItem(key))
+  return Number.isFinite(val) ? val : 0
+}
+
+export const getAccountBalances = (userId, storage = globalThis.localStorage) => {
+  if (!userId || !storage) return { cash: 0, upi: 0, total: 0 }
+  const cash = readBalance(`cash_balance_${userId}`, storage)
+  const upi = readBalance(`upi_balance_${userId}`, storage)
+  return { cash, upi, total: Math.round((cash + upi) * 100) / 100 }
+}
+
+export const adjustAccountBalance = (userId, method, delta, storage = globalThis.localStorage) => {
+  const current = getAccountBalances(userId, storage)
+  const change = Number(delta)
+  if (!userId || !storage || !Number.isFinite(change)) return current
+
+  const next = { ...current }
+  if (method === 'Cash') {
+    next.cash = Math.round((current.cash + change) * 100) / 100
+    storage.setItem(`cash_balance_${userId}`, next.cash.toString())
+  } else if (method === 'UPI') {
+    next.upi = Math.round((current.upi + change) * 100) / 100
+    storage.setItem(`upi_balance_${userId}`, next.upi.toString())
+  }
+  next.total = Math.round((next.cash + next.upi) * 100) / 100
+  return next
+}
+
+export const setAccountBalances = (userId, cash, upi, storage = globalThis.localStorage) => {
+  const current = getAccountBalances(userId, storage)
+  if (!userId || !storage) return current
+
+  const nextCash = Number.isFinite(Number(cash)) && cash !== '' && cash !== null && cash !== undefined
+    ? Math.round(Number(cash) * 100) / 100
+    : current.cash
+  const nextUpi = Number.isFinite(Number(upi)) && upi !== '' && upi !== null && upi !== undefined
+    ? Math.round(Number(upi) * 100) / 100
+    : current.upi
+
+  storage.setItem(`cash_balance_${userId}`, nextCash.toString())
+  storage.setItem(`upi_balance_${userId}`, nextUpi.toString())
+  return {
+    cash: nextCash,
+    upi: nextUpi,
+    total: Math.round((nextCash + nextUpi) * 100) / 100,
+  }
+}
+
 export const FREQUENCIES = ['daily', 'weekly', 'monthly']
 
 export const getCategoryColor = (categories, categoryId) => {

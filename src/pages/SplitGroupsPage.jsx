@@ -163,7 +163,7 @@ export default function SplitGroupsPage() {
         <section className="section-gap">
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
             <h3 className="label-caps">Group Expenses</h3>
-            <button onClick={() => setShowAddSplit(true)} style={{ background: 'var(--text-primary)', color: 'white', border: 'none', padding: '6px 16px', borderRadius: '99px', fontSize: '11px', fontWeight: 600 }}>
+            <button onClick={() => setShowAddSplit(true)} style={{ background: 'var(--btn-primary-bg)', color: 'var(--btn-primary-fg)', border: 'none', padding: '6px 16px', borderRadius: '99px', fontSize: '11px', fontWeight: 600, cursor: 'pointer' }}>
               + Add Bill
             </button>
           </div>
@@ -218,7 +218,7 @@ export default function SplitGroupsPage() {
                 </div>
                 <div style={{ display: 'flex', gap: '10px' }}>
                   <button type="button" onClick={() => setShowAddSplit(false)} className="btn-secondary" style={{ flex: 1 }}>Cancel</button>
-                  <button type="submit" className="btn-primary" style={{ flex: 1, background: 'var(--text-primary)' }}>Split Bill</button>
+                  <button type="submit" className="btn-primary" style={{ flex: 1 }}>Split Bill</button>
                 </div>
               </form>
             </div>
@@ -231,7 +231,7 @@ export default function SplitGroupsPage() {
   return (
     <div className="page-container" style={{ background: 'var(--bg-base)', minHeight: '100vh' }}>
       <header style={{ padding: '24px 0 32px', display: 'flex', alignItems: 'center', gap: '16px' }}>
-        <button onClick={() => navigate(-1)} style={{ background: 'none', border: 'none', cursor: 'pointer' }}>
+        <button onClick={() => navigate(-1)} style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--text-primary)' }}>
           <ArrowLeft size={24} />
         </button>
         <h1 className="italic" style={{ fontSize: '24px' }}>Split Expenses</h1>

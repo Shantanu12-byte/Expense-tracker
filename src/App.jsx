@@ -30,12 +30,13 @@ function AppRoutes() {
       }}>
         <div style={{
           width: '56px', height: '56px', borderRadius: '18px',
-          background: 'var(--text-primary)',
+          background: 'var(--btn-primary-bg)',
+          color: 'var(--btn-primary-fg)',
           display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '1.6rem',
         }}>💰</div>
         <div style={{
           width: '24px', height: '24px', border: '2px solid var(--border)',
-          borderTopColor: 'var(--text-primary)', borderRadius: '50%', animation: 'spin 0.8s linear infinite',
+          borderTopColor: 'var(--accent-lime)', borderRadius: '50%', animation: 'spin 0.8s linear infinite',
         }} />
         <style>{`@keyframes spin { to { transform: rotate(360deg); } }`}</style>
       </div>

@@ -5,7 +5,7 @@ import { DEFAULT_CATEGORIES, PAYMENT_METHODS, formatCurrency } from '../lib/util
 import { format, startOfMonth, endOfMonth } from 'date-fns'
 import toast from 'react-hot-toast'
 import { motion } from 'framer-motion'
-import { LogOut, Plus, X, Edit2, Check, Download, ChevronRight, Palette, Trash2, Smartphone } from 'lucide-react'
+import { LogOut, Plus, X, Edit2, Check, Download, ChevronRight, Palette, Trash2, Smartphone, Sun, Moon } from 'lucide-react'
 
 const CURRENCIES = [
   { code: 'INR', label: '₹ Indian Rupee' },
@@ -24,7 +24,7 @@ const DEFAULT_PRESETS = [
 ]
 
 export default function SettingsPage() {
-  const { user, profile, categories, currency, refreshCategories, refreshProfile } = useApp()
+  const { user, profile, categories, currency, refreshCategories, refreshProfile, theme, toggleTheme, balances, adjustBalance } = useApp()
   const [budget, setBudget] = useState(profile?.monthly_budget || '')
   const [selectedCurrency, setSelectedCurrency] = useState(profile?.currency || 'INR')
   const [presets, setPresets] = useState(() => {
@@ -42,6 +42,8 @@ export default function SettingsPage() {
   const [deleteConfirmCat, setDeleteConfirmCat] = useState(null)
   const [showWidgetGuide, setShowWidgetGuide] = useState(false)
   const [activeGuideTab, setActiveGuideTab] = useState('ios')
+  const [addMoneyMethod, setAddMoneyMethod] = useState('UPI')
+  const [addMoneyAmount, setAddMoneyAmount] = useState('')
 
   useEffect(() => {
     if (profile) {
@@ -49,6 +51,18 @@ export default function SettingsPage() {
       setSelectedCurrency(profile.currency || 'INR')
     }
   }, [profile])
+
+  const handleAddMoney = (e) => {
+    e.preventDefault()
+    const amount = parseFloat(addMoneyAmount)
+    if (!Number.isFinite(amount) || amount <= 0) {
+      toast.error('Enter a valid amount')
+      return
+    }
+    adjustBalance(addMoneyMethod, amount)
+    setAddMoneyAmount('')
+    toast.success(`Added ${formatCurrency(amount, currency)} to ${addMoneyMethod === 'UPI' ? 'UPI (Online)' : 'Cash'}!`)
+  }
 
   const saveBudget = async () => {
     setSavingBudget(true)
@@ -182,9 +196,9 @@ export default function SettingsPage() {
         }}>
           <div style={{
             width: '56px', height: '56px', borderRadius: '50%',
-            background: 'var(--text-primary)',
+            background: 'var(--accent-lime)',
             display: 'flex', alignItems: 'center', justifyContent: 'center',
-            fontSize: '20px', fontWeight: 500, color: 'white',
+            fontSize: '20px', fontWeight: 700, color: 'var(--on-hero)',
             fontFamily: 'var(--font-display)'
           }}>
             {profile?.full_name?.[0]?.toUpperCase() || '?'}
@@ -195,11 +209,118 @@ export default function SettingsPage() {
           </div>
         </section>
 
+        {/* Add Money */}
+        <section className="section-gap">
+          <h3 className="label-caps" style={{ marginBottom: '12px' }}>Add Money</h3>
+          <div className="glass-card" style={{ padding: '20px', borderLeft: '4px solid var(--accent-green)' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px', paddingBottom: '12px', borderBottom: '1px solid var(--border)' }}>
+              <div>
+                <p className="label-caps" style={{ fontSize: '10px', marginBottom: '2px' }}>Total Balance</p>
+                <p className="amount" style={{ fontSize: '24px', color: 'var(--accent-green)' }}>
+                  {formatCurrency(balances.total, currency)}
+                </p>
+              </div>
+              <div style={{ display: 'flex', gap: '16px', textAlign: 'right' }}>
+                <div>
+                  <p className="label-caps" style={{ fontSize: '9px' }}>📱 UPI</p>
+                  <p className="amount" style={{ fontSize: '14px', fontWeight: 600, color: 'var(--text-primary)' }}>
+                    {formatCurrency(balances.upi, currency)}
+                  </p>
+                </div>
+                <div>
+                  <p className="label-caps" style={{ fontSize: '9px' }}>💵 Cash</p>
+                  <p className="amount" style={{ fontSize: '14px', fontWeight: 600, color: 'var(--text-primary)' }}>
+                    {formatCurrency(balances.cash, currency)}
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            <form onSubmit={handleAddMoney} style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+              <div>
+                <label className="label-caps" htmlFor="add-money-method" style={{ display: 'block', marginBottom: '8px', fontWeight: 700 }}>
+                  Add To
+                </label>
+                <select
+                  id="add-money-method"
+                  value={addMoneyMethod}
+                  onChange={e => setAddMoneyMethod(e.target.value)}
+                  style={{ width: '100%', background: 'var(--bg-muted)', border: '1px solid var(--border)', padding: '12px', borderRadius: '10px', fontFamily: 'var(--font-ui)', fontSize: '14px', color: 'var(--text-primary)', colorScheme: theme }}
+                >
+                  <option value="UPI">📱 UPI (Online)</option>
+                  <option value="Cash">💵 Cash</option>
+                </select>
+              </div>
+              <div>
+                <label className="label-caps" htmlFor="add-money-amount" style={{ display: 'block', marginBottom: '8px', fontWeight: 700 }}>
+                  Amount
+                </label>
+                <div style={{ display: 'flex', gap: '12px' }}>
+                  <input
+                    id="add-money-amount"
+                    type="number"
+                    min="0"
+                    step="any"
+                    value={addMoneyAmount}
+                    onChange={e => setAddMoneyAmount(e.target.value)}
+                    placeholder="Enter amount"
+                    className="input-field"
+                    style={{ flex: 1, height: '44px', borderRadius: '10px' }}
+                  />
+                  <button
+                    type="submit"
+                    className="btn-primary"
+                    style={{ height: '44px', padding: '0 18px', fontSize: '14px', background: 'var(--accent-green)', color: 'var(--on-accent-green)' }}
+                  >
+                    <Plus size={16} /> Add
+                  </button>
+                </div>
+              </div>
+            </form>
+          </div>
+        </section>
+
         {/* Settings List */}
         <section className="section-gap">
           <h3 className="label-caps" style={{ marginBottom: '12px' }}>Preferences</h3>
           <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-            <div className="glass-card" style={{ padding: '20px', borderLeft: '4px solid var(--text-primary)' }}>
+            <div className="glass-card" style={{ padding: '20px', borderLeft: '4px solid var(--accent-lime)', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                <div style={{
+                  width: '40px', height: '40px', borderRadius: '12px',
+                  background: 'var(--bg-muted)',
+                  display: 'flex', alignItems: 'center', justifyContent: 'center',
+                  color: 'var(--accent-lime)',
+                }}>
+                  {theme === 'dark' ? <Moon size={18} /> : <Sun size={18} />}
+                </div>
+                <div>
+                  <span className="label-caps" style={{ fontWeight: 700, color: 'var(--text-primary)', display: 'block' }}>Appearance</span>
+                  <span style={{ fontSize: '12px', color: 'var(--text-muted)', display: 'block', marginTop: '2px' }}>
+                    {theme === 'dark' ? 'Dark fintech theme active' : 'Warm light theme active'}
+                  </span>
+                </div>
+              </div>
+              <button
+                onClick={toggleTheme}
+                aria-label="Toggle color theme"
+                style={{
+                  width: '48px', height: '26px', borderRadius: '13px',
+                  background: theme === 'dark' ? 'var(--accent-lime)' : 'var(--bg-muted)',
+                  border: '1px solid var(--border-strong)', position: 'relative', cursor: 'pointer', transition: 'all 0.2s ease',
+                  flexShrink: 0,
+                }}
+              >
+                <div style={{
+                  width: '18px', height: '18px', borderRadius: '50%',
+                  background: theme === 'dark' ? 'var(--on-hero)' : 'var(--text-primary)',
+                  position: 'absolute', top: '3px', left: theme === 'dark' ? '25px' : '3px',
+                  transition: 'all 0.2s ease'
+                }} />
+              </button>
+            </div>
+
+            <div className="glass-card" style={{ padding: '20px', borderLeft: '4px solid var(--border-strong)' }}>
               <label className="label-caps" style={{ display: 'block', marginBottom: '12px', fontWeight: 700 }}>Monthly Budget</label>
               <div style={{ display: 'flex', gap: '12px' }}>
                 <input
@@ -207,20 +328,20 @@ export default function SettingsPage() {
                   value={budget}
                   onChange={e => setBudget(e.target.value)}
                   className="input-field"
-                  style={{ flex: 1, border: 'none', background: 'var(--bg-base)', borderRadius: '8px' }}
+                  style={{ flex: 1, height: '44px', borderRadius: '10px' }}
                 />
-                <button onClick={saveBudget} className="btn-primary" style={{ height: '44px', padding: '0 16px', fontSize: '14px', background: 'var(--text-primary)' }}>
+                <button onClick={saveBudget} className="btn-primary" style={{ height: '44px', padding: '0 16px', fontSize: '14px' }}>
                   Update
                 </button>
               </div>
             </div>
 
-            <div className="glass-card" style={{ padding: '20px', borderLeft: '4px solid var(--text-primary)' }}>
+            <div className="glass-card" style={{ padding: '20px', borderLeft: '4px solid var(--border-strong)' }}>
               <label className="label-caps" style={{ display: 'block', marginBottom: '12px', fontWeight: 700 }}>Currency</label>
               <select
                 value={selectedCurrency}
                 onChange={e => { setSelectedCurrency(e.target.value); saveBudget() }}
-                style={{ width: '100%', background: 'var(--bg-base)', border: 'none', padding: '12px', borderRadius: '8px', fontFamily: 'var(--font-ui)', fontSize: '14px' }}
+                style={{ width: '100%', background: 'var(--bg-muted)', border: '1px solid var(--border)', padding: '12px', borderRadius: '10px', fontFamily: 'var(--font-ui)', fontSize: '14px', color: 'var(--text-primary)', colorScheme: theme }}
               >
                 {CURRENCIES.map(c => <option key={c.code} value={c.code}>{c.label}</option>)}
               </select>
@@ -288,7 +409,7 @@ export default function SettingsPage() {
         {/* Preferences & Pace Alert */}
         <section className="section-gap">
           <h3 className="label-caps" style={{ marginBottom: '12px' }}>Preferences</h3>
-          <div style={{ background: 'var(--bg-surface)', borderRadius: '16px', padding: '20px', boxShadow: 'var(--shadow)' }}>
+          <div className="glass-card" style={{ padding: '20px' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: profile?.pace_alert_enabled ? '20px' : '0' }}>
               <div>
                 <p style={{ fontSize: '14px', fontWeight: 600 }}>Spending Pace Alerts</p>
@@ -299,12 +420,13 @@ export default function SettingsPage() {
                 style={{ 
                   width: '44px', height: '24px', borderRadius: '12px',
                   background: profile?.pace_alert_enabled ? 'var(--accent-green)' : 'var(--bg-muted)',
-                  border: 'none', position: 'relative', cursor: 'pointer', transition: 'all 0.2s ease'
+                  border: '1px solid var(--border-strong)', position: 'relative', cursor: 'pointer', transition: 'all 0.2s ease'
                 }}
               >
                 <div style={{ 
-                  width: '18px', height: '18px', borderRadius: '50%', background: 'white',
-                  position: 'absolute', top: '3px', left: profile?.pace_alert_enabled ? '23px' : '3px',
+                  width: '18px', height: '18px', borderRadius: '50%',
+                  background: profile?.pace_alert_enabled ? 'var(--on-accent-green)' : 'var(--text-primary)',
+                  position: 'absolute', top: '2px', left: profile?.pace_alert_enabled ? '22px' : '2px',
                   transition: 'all 0.2s ease'
                 }} />
               </button>
@@ -492,7 +614,7 @@ export default function SettingsPage() {
                   <input type="text" value={newPreset.icon} onChange={e => setNewPreset(p => ({ ...p, icon: e.target.value }))} placeholder="Icon" className="input-field" />
                   <input type="number" value={newPreset.amount} onChange={e => setNewPreset(p => ({ ...p, amount: e.target.value }))} placeholder="Amount" className="input-field" />
                 </div>
-                <select value={newPreset.categoryName} onChange={e => setNewPreset(p => ({ ...p, categoryName: e.target.value }))} className="input-field" style={{ colorScheme: 'dark' }}>
+                <select value={newPreset.categoryName} onChange={e => setNewPreset(p => ({ ...p, categoryName: e.target.value }))} className="input-field" style={{ colorScheme: theme }}>
                   {categories.map(c => <option key={c.id} value={c.name}>{c.icon} {c.name}</option>)}
                 </select>
                 <div style={{ display: 'flex', gap: '10px' }}>
@@ -601,7 +723,7 @@ export default function SettingsPage() {
                   Preview: Long-press Menu
                 </div>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '10px', background: 'var(--bg-surface)', padding: '8px 16px', borderRadius: '14px', border: '1px solid var(--border)', width: '100%', maxWidth: '240px', justifyContent: 'center' }}>
-                  <div style={{ width: '36px', height: '36px', background: 'var(--text-primary)', borderRadius: '9px', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '18px', color: 'white' }}>💰</div>
+                  <div style={{ width: '36px', height: '36px', background: 'var(--accent-lime)', borderRadius: '9px', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '18px', color: 'var(--on-hero)' }}>💰</div>
                   <div style={{ flex: 1, textAlign: 'left' }}>
                     <div style={{ fontSize: '13px', fontWeight: 600 }}>Spendly</div>
                     <div style={{ fontSize: '10px', color: 'var(--text-muted)' }}>PWA Shortcuts</div>
@@ -664,7 +786,7 @@ export default function SettingsPage() {
                 <button 
                   onClick={() => setShowWidgetGuide(false)} 
                   className="btn-primary" 
-                  style={{ width: '100%', background: 'var(--text-primary)' }}
+                  style={{ width: '100%' }}
                 >
                   Got It
                 </button>

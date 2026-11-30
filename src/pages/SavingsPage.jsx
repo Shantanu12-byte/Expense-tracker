@@ -143,7 +143,7 @@ export default function SavingsPage() {
           <section className="section-gap">
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px' }}>
               <h3 className="label-caps">Active Goals</h3>
-              <button onClick={() => setShowAdd(true)} style={{ background: 'var(--text-primary)', color: 'white', border: 'none', padding: '8px 16px', borderRadius: '99px', fontSize: '12px', fontWeight: 600 }}>
+              <button onClick={() => setShowAdd(true)} style={{ background: 'var(--btn-primary-bg)', color: 'var(--btn-primary-fg)', border: 'none', padding: '8px 16px', borderRadius: '99px', fontSize: '12px', fontWeight: 600, cursor: 'pointer' }}>
                 + New Goal
               </button>
             </div>
@@ -256,7 +256,7 @@ export default function SavingsPage() {
                     type="button" onClick={() => setUseInitial(!useInitial)}
                     style={{ background: useInitial ? 'var(--accent-green)' : 'var(--bg-muted)', border: 'none', width: '40px', height: '22px', borderRadius: '11px', position: 'relative' }}
                   >
-                    <div style={{ width: '16px', height: '16px', background: 'white', borderRadius: '50%', position: 'absolute', top: '3px', left: useInitial ? '21px' : '3px', transition: '0.2s' }} />
+                    <div style={{ width: '16px', height: '16px', background: useInitial ? 'var(--on-accent-green)' : 'var(--text-primary)', borderRadius: '50%', position: 'absolute', top: '3px', left: useInitial ? '21px' : '3px', transition: '0.2s' }} />
                   </button>
                 </div>
                 {useInitial && (
@@ -299,7 +299,7 @@ export default function SavingsPage() {
               </div>
             </div>
 
-            <button onClick={handleContribute} className="btn-primary" style={{ width: '100%', padding: '18px', borderRadius: '16px', background: contributeGoal.color }}>
+            <button onClick={handleContribute} className="btn-primary" style={{ width: '100%', padding: '18px', borderRadius: '16px', background: contributeGoal.color, color: '#0B0D12' }}>
               Add to Goal
             </button>
           </div>
