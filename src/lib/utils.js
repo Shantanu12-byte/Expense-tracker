@@ -13,7 +13,8 @@ export const formatCurrency = (amount, currency = 'INR') => {
     const num = parseFloat(amount || 0)
     if (isNaN(num)) return `${symbol}0`
     
-    const parts = num.toFixed(2).split('.')
+    const isNegative = num < 0
+    const parts = Math.abs(num).toFixed(2).split('.')
     const intPart = parts[0]
     const decPart = parts[1]
     
@@ -32,11 +33,12 @@ export const formatCurrency = (amount, currency = 'INR') => {
       if (result.startsWith(',')) result = result.slice(1)
     }
     
+    const prefix = isNegative ? `-${symbol}` : symbol
     // Only show decimals if non-zero
     if (parseInt(decPart) === 0) {
-      return `${symbol}${result}`
+      return `${prefix}${result}`
     }
-    return `${symbol}${result}.${decPart}`
+    return `${prefix}${result}.${decPart}`
   }
 
   return new Intl.NumberFormat('en-US', {
@@ -62,7 +64,7 @@ export const PAYMENT_METHODS = ['Cash', 'UPI', 'Card', 'Net Banking']
 const readBalance = (key, storage) => {
   if (!storage) return 0
   const val = parseFloat(storage.getItem(key))
-  return Number.isFinite(val) ? val : 0
+  return Number.isFinite(val) ? Math.max(0, val) : 0
 }
 
 export const getAccountBalances = (userId, storage = globalThis.localStorage) => {
@@ -79,10 +81,10 @@ export const adjustAccountBalance = (userId, method, delta, storage = globalThis
 
   const next = { ...current }
   if (method === 'Cash') {
-    next.cash = Math.round((current.cash + change) * 100) / 100
+    next.cash = Math.max(0, Math.round((current.cash + change) * 100) / 100)
     storage.setItem(`cash_balance_${userId}`, next.cash.toString())
   } else if (method === 'UPI') {
-    next.upi = Math.round((current.upi + change) * 100) / 100
+    next.upi = Math.max(0, Math.round((current.upi + change) * 100) / 100)
     storage.setItem(`upi_balance_${userId}`, next.upi.toString())
   }
   next.total = Math.round((next.cash + next.upi) * 100) / 100
@@ -94,10 +96,10 @@ export const setAccountBalances = (userId, cash, upi, storage = globalThis.local
   if (!userId || !storage) return current
 
   const nextCash = Number.isFinite(Number(cash)) && cash !== '' && cash !== null && cash !== undefined
-    ? Math.round(Number(cash) * 100) / 100
+    ? Math.max(0, Math.round(Number(cash) * 100) / 100)
     : current.cash
   const nextUpi = Number.isFinite(Number(upi)) && upi !== '' && upi !== null && upi !== undefined
-    ? Math.round(Number(upi) * 100) / 100
+    ? Math.max(0, Math.round(Number(upi) * 100) / 100)
     : current.upi
 
   storage.setItem(`cash_balance_${userId}`, nextCash.toString())
